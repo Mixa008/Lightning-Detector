@@ -44,6 +44,9 @@ header .w{display:flex;align-items:center;justify-content:space-between;min-heig
 .hg{display:grid;gap:48px;align-items:center;width:100%}@media(min-width:900px){.hg{grid-template-columns:1.25fr .75fr}}
 .lead{font-size:1.3rem;color:var(--muted);max-width:30rem;margin:28px 0 36px}
 .small{font-size:.92rem;color:var(--muted);margin-top:20px}
+.cta{display:flex;flex-wrap:wrap;gap:12px;align-items:center}
+.btn.ghost{background:transparent;color:var(--text);box-shadow:0 0 0 1.5px var(--line) inset}.btn.ghost:hover{box-shadow:0 0 0 1.5px var(--bolt) inset}
+h3.sub{font-size:1.9rem;margin:0 0 12px}.plate+.plate{margin-top:20px}
 .phone{width:min(280px,72vw);margin:0 auto;padding:10px;border-radius:40px;background:linear-gradient(160deg,#2a3558,#0c1226);box-shadow:0 0 90px rgb(120 150 255 / .35),0 40px 80px -30px #000}
 .phone svg{display:block;width:100%;height:auto;border-radius:31px}
 /* шаги */
@@ -83,8 +86,8 @@ footer{padding:40px 0 64px;color:var(--muted);font-size:.9rem}
   <div>
     <h1 class="rv">Сколько до молнии?</h1>
     <p class="lead rv" style="--d:.25s">Нажмите на вспышку, потом на гром. Карта покажет, где гроза.</p>
-    <div class="rv" style="--d:.45s"><a class="btn" href="#install" data-apk>Скачать для Android</a>
-    <p class="small">Файл APK, установка занимает минуту. Версии для iPhone пока нет.</p></div>
+    <div class="rv" style="--d:.45s"><div class="cta"><a class="btn" href="#install" data-apk>Скачать для Android</a><a class="btn ghost" href="app/">Открыть на iPhone</a></div>
+    <p class="small">Android: файл APK, установка занимает минуту. iPhone: веб-версия, открывается в Safari и ставится на экран «Домой».</p></div>
   </div>
   <div class="phone rv" style="--d:.3s" role="img" aria-label="Экран приложения: карта, красный сектор в направлении молнии и расстояние 3,4 километра">
     <svg viewBox="0 0 200 360" xmlns="http://www.w3.org/2000/svg">
@@ -141,6 +144,7 @@ footer{padding:40px 0 64px;color:var(--muted);font-size:.9rem}
 <section id="install"><div class="w">
   <h2 class="rv">Установка за минуту</h2>
   <div class="plate rv">
+    <h3 class="sub">Android</h3>
     <ol class="i">
       <li><span><strong>Скачайте файл.</strong> Кнопка откроет Яндекс Диск, там нажмите «Скачать».</span></li>
       <li><span><strong>Откройте его.</strong> Телефон попросит разрешить установку из этого источника. Разрешите один раз.</span></li>
@@ -150,12 +154,23 @@ footer{padding:40px 0 64px;color:var(--muted);font-size:.9rem}
     <a class="btn" href="#install" data-apk>Скачать APK</a>
     <p class="small">Приложение ставится файлом, а не из магазина, поэтому Android покажет предупреждение. Скачивайте файл только с этой страницы.</p>
   </div>
+  <div class="plate rv">
+    <h3 class="sub">iPhone</h3>
+    <ol class="i">
+      <li><span><strong>Откройте ссылку в Safari.</strong> Именно в Safari: в других браузерах на iPhone установка на экран недоступна.</span></li>
+      <li><span><strong>Нажмите «Поделиться»</strong> и выберите «На экран „Домой“». Появится значок приложения.</span></li>
+      <li><span><strong>Запустите его с экрана «Домой».</strong> Разрешите геопозицию и нажмите «Включить компас».</span></li>
+    </ol>
+    <a class="btn" href="app/">Открыть на iPhone</a>
+    <p class="small">Веб-версия работает без App Store и бесплатно. Вибрации в ней нет, остальное — как в приложении для Android.</p>
+  </div>
 </div></section>
 
 <section id="faq"><div class="w">
   <h2 class="rv">Вопросы</h2>
   <div class="plate rv" style="padding-top:12px;padding-bottom:12px">
     <details><summary>Как считается расстояние?</summary><p>Пауза между вспышкой и громом умножается на скорость звука, около 343 м/с. Ветер и температура дают небольшую погрешность, поэтому результат приблизительный.</p></details>
+    <details><summary>Есть ли версия для iPhone?</summary><p>Да, веб-версия. Откройте её в Safari и добавьте на экран «Домой», после этого она запускается как обычное приложение. В магазине App Store приложения нет.</p></details>
     <details><summary>Нужен ли интернет?</summary><p>Для карты нужен, она загружается из сети. GPS и отсчёт от интернета не зависят.</p></details>
     <details><summary>Почему позиция неточная?</summary><p>В помещении спутники видны плохо. На экране указано, например, «GPS ±15 м»: чем меньше число, тем точнее. Выйдите на открытое место.</p></details>
     <details><summary>Заменяет ли оно штормовое предупреждение?</summary><p>Нет. Это вспомогательный инструмент. Следите за прогнозами метеослужбы и МЧС.</p></details>
