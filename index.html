@@ -86,8 +86,8 @@ footer{padding:40px 0 64px;color:var(--muted);font-size:.9rem}
   <div>
     <h1 class="rv">Сколько до молнии?</h1>
     <p class="lead rv" style="--d:.25s">Нажмите на вспышку, потом на гром. Карта покажет, где гроза.</p>
-    <div class="rv" style="--d:.45s"><div class="cta"><a class="btn" href="#install" data-apk>Скачать для Android</a><a class="btn ghost" href="app/">Открыть на iPhone</a></div>
-    <p class="small">Android: файл APK, установка занимает минуту. iPhone: веб-версия, открывается в Safari и ставится на экран «Домой».</p></div>
+    <div class="rv" style="--d:.45s"><div class="cta"><a class="btn" href="app/">Открыть веб-версию</a><a class="btn ghost" href="#install" data-apk>Скачать APK для Android</a></div>
+    <p class="small">Веб-версия работает на iPhone и Android прямо в браузере, ничего устанавливать не нужно. APK — для тех, кто хочет обычное приложение на Android.</p></div>
   </div>
   <div class="phone rv" style="--d:.3s" role="img" aria-label="Экран приложения: карта, красный сектор в направлении молнии и расстояние 3,4 километра">
     <svg viewBox="0 0 200 360" xmlns="http://www.w3.org/2000/svg">
@@ -142,27 +142,28 @@ footer{padding:40px 0 64px;color:var(--muted);font-size:.9rem}
 </div></section>
 
 <section id="install"><div class="w">
-  <h2 class="rv">Установка за минуту</h2>
+  <h2 class="rv">Как начать</h2>
   <div class="plate rv">
-    <h3 class="sub">Android</h3>
+    <h3 class="sub">Веб-версия: iPhone и Android</h3>
+    <p class="muted">Ничего скачивать не нужно: откройте ссылку на телефоне, разрешите геопозицию, и всё работает.</p>
+    <ol class="i">
+      <li><span><strong>Откройте веб-версию.</strong> На iPhone — в Safari, на Android — в Chrome.</span></li>
+      <li><span><strong>Разрешите геопозицию</strong> и выберите «Точная». Если появится кнопка «Включить компас», нажмите её.</span></li>
+      <li><span><strong>Добавьте на главный экран</strong> (по желанию). iPhone: «Поделиться → На экран „Домой“». Android: меню браузера → «Установить приложение» или «Добавить на главный экран».</span></li>
+    </ol>
+    <a class="btn" href="app/">Открыть веб-версию</a>
+    <p class="small">Работает бесплатно и без магазина приложений. На iPhone нет вибрации, на Android она есть.</p>
+  </div>
+  <div class="plate rv">
+    <h3 class="sub">Приложение для Android (APK)</h3>
+    <p class="muted">Нужно, только если вы хотите отдельное приложение вместо веб-версии.</p>
     <ol class="i">
       <li><span><strong>Скачайте файл.</strong> Кнопка откроет Яндекс Диск, там нажмите «Скачать».</span></li>
       <li><span><strong>Откройте его.</strong> Телефон попросит разрешить установку из этого источника. Разрешите один раз.</span></li>
-      <li><span><strong>Нажмите «Установить»</strong> и запустите «Молния-детектор».</span></li>
-      <li><span><strong>Дайте доступ к геопозиции</strong> и выберите «Точная». На улице GPS и компас работают лучше.</span></li>
+      <li><span><strong>Нажмите «Установить»</strong> и запустите «Молния-детектор». Дайте доступ к геопозиции и выберите «Точная».</span></li>
     </ol>
-    <a class="btn" href="#install" data-apk>Скачать APK</a>
+    <a class="btn ghost" href="#install" data-apk>Скачать APK</a>
     <p class="small">Приложение ставится файлом, а не из магазина, поэтому Android покажет предупреждение. Скачивайте файл только с этой страницы.</p>
-  </div>
-  <div class="plate rv">
-    <h3 class="sub">iPhone</h3>
-    <ol class="i">
-      <li><span><strong>Откройте ссылку в Safari.</strong> Именно в Safari: в других браузерах на iPhone установка на экран недоступна.</span></li>
-      <li><span><strong>Нажмите «Поделиться»</strong> и выберите «На экран „Домой“». Появится значок приложения.</span></li>
-      <li><span><strong>Запустите его с экрана «Домой».</strong> Разрешите геопозицию и нажмите «Включить компас».</span></li>
-    </ol>
-    <a class="btn" href="app/">Открыть на iPhone</a>
-    <p class="small">Веб-версия работает без App Store и бесплатно. Вибрации в ней нет, остальное — как в приложении для Android.</p>
   </div>
 </div></section>
 
@@ -170,7 +171,7 @@ footer{padding:40px 0 64px;color:var(--muted);font-size:.9rem}
   <h2 class="rv">Вопросы</h2>
   <div class="plate rv" style="padding-top:12px;padding-bottom:12px">
     <details><summary>Как считается расстояние?</summary><p>Пауза между вспышкой и громом умножается на скорость звука, около 343 м/с. Ветер и температура дают небольшую погрешность, поэтому результат приблизительный.</p></details>
-    <details><summary>Есть ли версия для iPhone?</summary><p>Да, веб-версия. Откройте её в Safari и добавьте на экран «Домой», после этого она запускается как обычное приложение. В магазине App Store приложения нет.</p></details>
+    <details><summary>Что лучше: веб-версия или APK?</summary><p>Для большинства подойдёт веб-версия: она работает на iPhone и Android без установки файлов. APK нужен, если вы хотите отдельное приложение на Android. В магазинах App Store и Google Play приложения нет.</p></details>
     <details><summary>Нужен ли интернет?</summary><p>Для карты нужен, она загружается из сети. GPS и отсчёт от интернета не зависят.</p></details>
     <details><summary>Почему позиция неточная?</summary><p>В помещении спутники видны плохо. На экране указано, например, «GPS ±15 м»: чем меньше число, тем точнее. Выйдите на открытое место.</p></details>
     <details><summary>Заменяет ли оно штормовое предупреждение?</summary><p>Нет. Это вспомогательный инструмент. Следите за прогнозами метеослужбы и МЧС.</p></details>
