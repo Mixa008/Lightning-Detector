@@ -1,0 +1,262 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+<title>Молния-детектор</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#060914">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Молния">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" href="icon-192.png">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/maplibre-gl@4.7.1/dist/maplibre-gl.css">
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;overflow:hidden;background:#060914;font:16px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:#fff;overscroll-behavior:none}
+#map{position:absolute;inset:0}
+#wait{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;text-align:center;padding:24px;background:linear-gradient(#0c1430,#060914);z-index:5}
+#wait p{font-size:20px;margin:0 0 8px}#wait small{color:#aab6d6}
+#hud{position:absolute;z-index:3;top:calc(env(safe-area-inset-top,0px) + 12px);left:12px;right:12px;display:flex;flex-direction:column;align-items:center;gap:10px;pointer-events:none}
+#read{background:#000000b3;border-radius:16px;padding:10px 20px;text-align:center;min-width:200px}
+#big{font-size:36px;font-weight:700;line-height:1.15}
+.sm{font-size:14px;color:#ddd}
+#banner{position:relative;width:100%;max-width:520px;border-radius:14px;padding:12px 44px 12px 14px;font-weight:600;font-size:15px;pointer-events:auto}
+#banner.bad{background:#b91c1cee}#banner.ok{background:#166534ee}
+#bx{position:absolute;top:8px;right:10px;width:28px;height:28px;border-radius:14px;border:0;background:#ffffff33;color:#fff;font-size:16px;font-weight:700;cursor:pointer}
+#compass{pointer-events:auto;border:0;border-radius:20px;background:#2563eb;color:#fff;font:600 15px system-ui;padding:10px 18px;min-height:44px}
+#locate{position:absolute;z-index:3;right:14px;bottom:calc(env(safe-area-inset-bottom,0px) + 168px);width:52px;height:52px;border-radius:26px;border:0;background:#fff;color:#2563eb;font-size:28px;line-height:1;box-shadow:0 2px 8px #0005}
+#tip{position:absolute;z-index:3;left:12px;right:80px;bottom:calc(env(safe-area-inset-bottom,0px) + 168px);background:#0c1430ee;border:1px solid #26335a;border-radius:14px;padding:10px 36px 10px 12px;font-size:13px}
+#tipx{position:absolute;top:4px;right:6px;border:0;background:none;color:#fff;font-size:16px;width:28px;height:28px}
+#bottom{position:absolute;z-index:3;left:20px;right:20px;bottom:calc(env(safe-area-inset-bottom,0px) + 24px);display:flex;flex-direction:column;align-items:center}
+#main{width:100%;min-height:64px;border:0;border-radius:36px;background:#ef4444;color:#fff;font:700 24px system-ui;cursor:pointer}
+#main.on{background:#16a34a}
+.row{display:flex;gap:12px;margin-top:12px}
+.pill{border:0;border-radius:20px;background:#000000b3;color:#fff;font:16px system-ui;padding:0 22px;min-height:44px}
+button:focus-visible{outline:3px solid #fff;outline-offset:2px}
+[hidden]{display:none!important}
+.maplibregl-ctrl-bottom-left{bottom:calc(env(safe-area-inset-bottom,0px) + 146px)}
+</style>
+</head>
+<body>
+<div id="map"></div>
+<div id="wait"><div><p id="waitTxt">Ищем GPS…</p><small id="waitSub">Разрешите доступ к геопозиции</small></div></div>
+
+<div id="hud">
+  <div id="read"><div id="big">—</div><div class="sm" id="s1"></div><div class="sm" id="s2" hidden></div></div>
+  <div id="banner" hidden><span id="bannerTxt"></span><button id="bx" aria-label="Закрыть предупреждение">✕</button></div>
+  <button id="compass" hidden>Включить компас</button>
+</div>
+
+<button id="locate" aria-label="Моя позиция">◎</button>
+<div id="tip" hidden>Чтобы поставить на экран «Домой»: нажмите «Поделиться» в Safari, затем «На экран „Домой“».<button id="tipx" aria-label="Закрыть">✕</button></div>
+
+<div id="bottom">
+  <button id="main">⚡ Увидел молнию</button>
+  <div class="row"><button id="reset" class="pill">Сбросить</button><button id="modeBtn" class="pill">Показать круг</button></div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
+<script>
+(function () {
+  'use strict';
+  var SOUND = 343, COLORS = ['#f59e0b', '#3b82f6', '#9ca3af'], LIVE = '#ef4444', HALF = 20, DANGER = 30;
+  var STYLE = 'https://tiles.openfreemap.org/styles/liberty';
+  var $ = function (id) { return document.getElementById(id); };
+  var rad = function (d) { return d * Math.PI / 180; }, deg = function (r) { return r * 180 / Math.PI; };
+
+  function project(c, bearing, dist) { // c = [lng, lat]
+    var R = 6371000, d = dist / R, b = rad(bearing), la1 = rad(c[1]), lo1 = rad(c[0]);
+    var la2 = Math.asin(Math.sin(la1) * Math.cos(d) + Math.cos(la1) * Math.sin(d) * Math.cos(b));
+    var lo2 = lo1 + Math.atan2(Math.sin(b) * Math.sin(d) * Math.cos(la1), Math.cos(d) - Math.sin(la1) * Math.sin(la2));
+    return [deg(lo2), deg(la2)];
+  }
+  function ring(mode, c, hd, r) {
+    var pts = [], a;
+    if (mode === 'sector') {
+      pts.push(c);
+      for (a = -HALF; a <= HALF; a += 4) pts.push(project(c, hd + a, r));
+      pts.push(c);
+    } else {
+      for (a = 0; a <= 360; a += 6) pts.push(project(c, a, r));
+    }
+    return pts;
+  }
+  var feat = function (g, color) { return { type: 'Feature', properties: { color: color }, geometry: g }; };
+  var fc = function (f) { return { type: 'FeatureCollection', features: f }; };
+  var tr = function (d, a) { return [d * Math.sin(rad(a)), -d * Math.cos(rad(a))]; };
+  var fmt = function (m) { return m < 1000 ? Math.round(m) + ' м' : (m / 1000).toFixed(2).replace('.', ',') + ' км'; };
+
+  var map = null, ready = false, pos = null, heading = 0, haveHeading = false;
+  var session = null, history = [], mode = 'sector', hiddenFor = null, lastSec = -1, timer = null, rafQueued = false;
+
+  /* ---------- карта ---------- */
+  function initMap(center) {
+    try {
+      map = new maplibregl.Map({ container: 'map', style: STYLE, center: center, zoom: 14, attributionControl: false });
+      map.addControl(new maplibregl.AttributionControl({ compact: true }), 'bottom-left');
+    } catch (e) {
+      $('waitTxt').textContent = 'Не удалось показать карту';
+      $('waitSub').textContent = 'Браузер не поддерживает WebGL';
+      return;
+    }
+    map.on('load', function () {
+      ['shapes', 'dir', 'me'].forEach(function (id) { map.addSource(id, { type: 'geojson', data: fc([]) }); });
+      map.addLayer({ id: 'shapes-fill', type: 'fill', source: 'shapes', paint: { 'fill-color': ['get', 'color'], 'fill-opacity': 0.22 } });
+      map.addLayer({ id: 'shapes-line', type: 'line', source: 'shapes', paint: { 'line-color': ['get', 'color'], 'line-width': 3 } });
+      map.addLayer({ id: 'dir-line', type: 'line', source: 'dir', paint: { 'line-color': ['get', 'color'], 'line-width': 2, 'line-dasharray': [2, 2] } });
+      [20, 31, 42].forEach(function (d, i) {
+        map.addLayer({ id: 'me-d' + (i + 1), type: 'circle', source: 'me', paint: { 'circle-radius': 3.5, 'circle-color': '#2563eb', 'circle-stroke-color': '#ffffff', 'circle-stroke-width': 2, 'circle-translate': tr(d, 0), 'circle-translate-anchor': 'map' } });
+      });
+      map.addLayer({ id: 'me-dot', type: 'circle', source: 'me', paint: { 'circle-radius': 8, 'circle-color': '#2563eb', 'circle-stroke-color': '#ffffff', 'circle-stroke-width': 3 } });
+      ready = true;
+      render();
+    });
+  }
+
+  /* ---------- отрисовка ---------- */
+  function render() {
+    var now = Date.now(), el = session ? (now - session.start) / 1000 : 0, r = el * SOUND, last = history[0];
+
+    $('big').textContent = session ? fmt(r) : last ? fmt(last.radius) : '—';
+    $('s1').textContent = session ? el.toFixed(1).replace('.', ',') + ' с, курс ' + Math.round(session.heading) + '°'
+      : last ? last.seconds.toFixed(1).replace('.', ',') + ' с, курс ' + Math.round(last.heading) + '°'
+      : 'Курс телефона: ' + (haveHeading ? Math.round(heading) + '°' : '—') + (pos && pos.acc != null ? ', GPS ±' + Math.round(pos.acc) + ' м' : '');
+
+    var trend = null;
+    if (!session && history.length >= 2) {
+      var a = history[0], b = history[1], dt = (a.start - b.start) / 1000;
+      if (dt > 20 && dt < 1800) {
+        var v = ((b.radius - a.radius) / dt) * 3.6;
+        trend = v > 0 ? 'Гроза приближается ~' + Math.round(v) + ' км/ч' : 'Гроза удаляется ~' + Math.round(-v) + ' км/ч';
+      }
+    }
+    $('s2').hidden = !trend; if (trend) $('s2').textContent = trend;
+
+    var banner = null, key = session ? 's' + session.start : last ? 'h' + last.start : null;
+    if (session) { if (el >= DANGER) banner = { ok: true, text: 'Больше 30 с — гроза дальше 10 км.' }; }
+    else if (last) banner = last.seconds < DANGER
+      ? { ok: false, text: '⚠ Гроза ближе 10 км! Правило 30/30: меньше 30 с между молнией и громом — немедленно укройтесь (здание или машина). Выходить можно через 30 мин после последнего грома.' }
+      : { ok: true, text: 'Гроза дальше 10 км, но следите за ней. Если гром придёт раньше 30 с — укрывайтесь.' };
+    var showB = banner && hiddenFor !== key;
+    $('banner').hidden = !showB;
+    if (showB) { $('bannerTxt').textContent = banner.text; $('banner').className = banner.ok ? 'ok' : 'bad'; }
+
+    $('main').textContent = session ? '⛈ Услышал гром' : '⚡ Увидел молнию';
+    $('main').className = session ? 'on' : '';
+    $('modeBtn').textContent = mode === 'sector' ? 'Показать круг' : 'Показать сектор';
+
+    if (!ready) return;
+    var polys = history.map(function (h, i) { return feat({ type: 'Polygon', coordinates: [ring(mode, h.center, h.heading, Math.max(h.radius, 1))] }, COLORS[i]); });
+    if (session) polys.push(feat({ type: 'Polygon', coordinates: [ring(mode, session.center, session.heading, Math.max(r, 1))] }, LIVE));
+    map.getSource('shapes').setData(fc(polys));
+
+    var shown = session ? { c: session.center, h: session.heading, r: Math.max(r, 200), col: LIVE } : last ? { c: last.center, h: last.heading, r: last.radius, col: COLORS[0] } : null;
+    map.getSource('dir').setData(fc(mode === 'circle' && shown ? [feat({ type: 'LineString', coordinates: [shown.c, project(shown.c, shown.h, shown.r)] }, shown.col)] : []));
+    map.getSource('me').setData(fc(pos ? [feat({ type: 'Point', coordinates: [pos.lng, pos.lat] }, '#2563eb')] : []));
+    [20, 31, 42].forEach(function (d, i) { map.setPaintProperty('me-d' + (i + 1), 'circle-translate', tr(d, heading)); });
+
+    if (session && Math.floor(el) !== lastSec) { lastSec = Math.floor(el); fit(r); }
+  }
+  function fit(r) {
+    var pts = ring(mode, session.center, session.heading, Math.max(r * 1.25, 300));
+    var lngs = pts.map(function (p) { return p[0]; }), lats = pts.map(function (p) { return p[1]; });
+    map.fitBounds([[Math.min.apply(null, lngs), Math.min.apply(null, lats)], [Math.max.apply(null, lngs), Math.max.apply(null, lats)]],
+      { duration: 400, padding: { top: 170, bottom: 200, left: 30, right: 30 } });
+  }
+  function schedule() { if (rafQueued) return; rafQueued = true; requestAnimationFrame(function () { rafQueued = false; render(); }); }
+
+  /* ---------- геопозиция ---------- */
+  if (!navigator.geolocation) { $('waitTxt').textContent = 'Нет геолокации'; $('waitSub').textContent = 'Браузер не поддерживает определение позиции'; }
+  else navigator.geolocation.watchPosition(function (p) {
+    var c = p.coords;
+    if (pos && c.accuracy != null && c.accuracy > 100) return; // слишком неточные позиции после первой пропускаем
+    pos = { lng: c.longitude, lat: c.latitude, acc: c.accuracy };
+    if (!map) { $('wait').hidden = true; initMap([pos.lng, pos.lat]); } else schedule();
+  }, function (err) {
+    $('waitTxt').textContent = err && err.code === 1 ? 'Нужен доступ к геопозиции' : 'Не удаётся определить позицию';
+    $('waitSub').textContent = err && err.code === 1 ? 'Разрешите её в настройках браузера и обновите страницу' : 'Выйдите на открытое место';
+  }, { enableHighAccuracy: true, maximumAge: 2000, timeout: 30000 });
+
+  /* ---------- компас ---------- */
+  function onOri(e) {
+    var h;
+    if (e.webkitCompassHeading != null) h = e.webkitCompassHeading;
+    else if (e.absolute && e.alpha != null) h = (360 - e.alpha) % 360;
+    else return;
+    if (!haveHeading) { heading = h; haveHeading = true; $('compass').hidden = true; }
+    else { var diff = ((h - heading + 540) % 360) - 180; heading = (heading + diff * 0.3 + 360) % 360; }
+    schedule();
+  }
+  function startCompass() {
+    window.addEventListener('deviceorientationabsolute', onOri, true);
+    window.addEventListener('deviceorientation', onOri, true);
+  }
+  startCompass();
+  if (typeof DeviceOrientationEvent !== 'undefined' && typeof DeviceOrientationEvent.requestPermission === 'function') {
+    // iPhone: данные компаса приходят только после разрешения по нажатию кнопки
+    setTimeout(function () { if (!haveHeading) $('compass').hidden = false; }, 1500);
+    $('compass').addEventListener('click', function () {
+      DeviceOrientationEvent.requestPermission().then(function (s) {
+        if (s === 'granted') { $('compass').hidden = true; }
+        else $('compass').textContent = 'Компас запрещён в настройках';
+      }).catch(function () { $('compass').textContent = 'Компас недоступен'; });
+    });
+  }
+
+  /* ---------- экран не гаснет ---------- */
+  var lock = null;
+  function wake() { if ('wakeLock' in navigator && !lock) navigator.wakeLock.request('screen').then(function (l) { lock = l; l.addEventListener('release', function () { lock = null; }); }).catch(function () {}); }
+  document.addEventListener('visibilitychange', function () { if (!document.hidden) wake(); });
+
+  /* ---------- кнопки ---------- */
+  $('main').addEventListener('click', function () {
+    wake();
+    if (!pos) return;
+    if (!session) {
+      session = { start: Date.now(), center: [pos.lng, pos.lat], heading: heading };
+      lastSec = -1;
+      timer = setInterval(render, 100);
+    } else {
+      var t = (Date.now() - session.start) / 1000;
+      history.unshift({ start: session.start, center: session.center, heading: session.heading, seconds: t, radius: t * SOUND });
+      history = history.slice(0, 3);
+      session = null; clearInterval(timer);
+      if (t < DANGER) {
+        if (navigator.vibrate) navigator.vibrate([600, 200, 600, 200, 600]);
+        if ('speechSynthesis' in window) {
+          var u = new SpeechSynthesisUtterance('Внимание! Гроза ближе десяти километров. Расстояние около ' + (Math.round(t * SOUND / 100) / 10).toString().replace('.', ',') + ' километра. Немедленно укройтесь.');
+          u.lang = 'ru-RU'; speechSynthesis.cancel(); speechSynthesis.speak(u);
+        }
+      }
+    }
+    render();
+  });
+  $('reset').addEventListener('click', function () {
+    session = null; history = []; hiddenFor = null; clearInterval(timer);
+    if ('speechSynthesis' in window) speechSynthesis.cancel();
+    render();
+  });
+  $('modeBtn').addEventListener('click', function () { mode = mode === 'sector' ? 'circle' : 'sector'; lastSec = -1; render(); });
+  $('bx').addEventListener('click', function () {
+    hiddenFor = session ? 's' + session.start : history[0] ? 'h' + history[0].start : null;
+    if ('speechSynthesis' in window) speechSynthesis.cancel();
+    render();
+  });
+  $('locate').addEventListener('click', function () { if (map && pos) map.easeTo({ center: [pos.lng, pos.lat], zoom: 15, duration: 500 }); });
+
+  /* ---------- подсказка установки на iPhone ---------- */
+  var ios = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  var standalone = window.navigator.standalone === true || (window.matchMedia && matchMedia('(display-mode: standalone)').matches);
+  var tipSeen = false; try { tipSeen = localStorage.getItem('ld-tip') === '1'; } catch (e) {}
+  if (ios && !standalone && !tipSeen) $('tip').hidden = false;
+  $('tipx').addEventListener('click', function () { $('tip').hidden = true; try { localStorage.setItem('ld-tip', '1'); } catch (e) {} });
+
+  if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(function () {});
+  render();
+})();
+</script>
+</body>
+</html>
